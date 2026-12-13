@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moonlit Tide Fishing</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #0a1626; color: #eaf4fb;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; overflow: hidden; user-select: none;
+  }
+  #stage { display: flex; width: 1280px; height: 720px; flex: none;
+    box-shadow: 0 18px 60px rgba(0,0,0,0.6); border-radius: 10px; overflow: hidden; }
+  #scene { width: 880px; height: 720px; display: block; cursor: pointer; background: #123; }
+  #panel { width: 400px; height: 720px; background: linear-gradient(180deg, #16283f, #0e1c30);
+    padding: 11px 16px 8px; display: flex; flex-direction: column; gap: 7px; }
+  h1 { font-size: 25px; letter-spacing: 0.4px; color: #ffe9a8; line-height: 1.05; }
+  h1 .sub { display: block; font-size: 13px; color: #9fc3dd; letter-spacing: 2.2px; font-weight: 600; }
+  #stats { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 7px; }
+  .stat { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px; padding: 6px 4px 5px; text-align: center; }
+  .stat b { display: block; font-size: 24px; line-height: 1; color: #fff; }
+  .stat span { font-size: 10.5px; letter-spacing: 1.1px; color: #9fc3dd; font-weight: 700; }
+  .stat.gold b { color: #ffd94a; }
+  .stat.green b { color: #7de8a8; }
+  #where { display: flex; gap: 6px; }
+  .spot { flex: 1; background: rgba(255,255,255,0.06); color: #cfe6f5; border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 9px; padding: 7px 2px; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .spot small { display: block; font-size: 10px; color: #8fb4cc; font-weight: 600; }
+  .spot.active { background: #2e6b8a; border-color: #ffd94a; color: #fff; }
+  #clock { display: flex; justify-content: space-between; align-items: center;
+    font-size: 15px; font-weight: 700; color: #ffe9a8; padding: 0 2px; }
+  #clock button { background: rgba(255,255,255,0.08); color: #cfe6f5; border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 8px; padding: 4px 10px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 13px; }
+  #message { background: rgba(255,217,74,0.12); border: 1px solid rgba(255,217,74,0.45);
+    border-radius: 10px; padding: 8px 11px; min-height: 54px; }
+  #message b { display: block; font-size: 16.5px; line-height: 1.15; color: #fff3cf; }
+  #message span { font-size: 12.5px; color: #c9dfee; }
+  h2 { font-size: 13px; letter-spacing: 2px; color: #9fc3dd; display: flex; justify-content: space-between; }
+  h2 em { font-style: normal; color: #ffd94a; letter-spacing: 0; font-size: 14px; }
+  #log { list-style: none; display: flex; flex-direction: column; gap: 4px; min-height: 124px; }
+  #log li { display: flex; justify-content: space-between; align-items: center;
+    background: rgba(255,255,255,0.055); border-radius: 8px; padding: 4px 10px; font-size: 14.5px; }
+  #log li .kg { color: #9fc3dd; font-size: 13px; }
+  #log li .val { color: #ffd94a; font-weight: 800; }
+  #log li.sold { opacity: 0.45; }
+  #log li.empty { color: #7d9db5; justify-content: center; font-size: 13.5px; padding: 12px; }
+  #sell { background: linear-gradient(180deg, #f2c14e, #d99a26); color: #4a2e00; border: 0;
+    border-radius: 10px; padding: 8px; font-size: 16px; font-weight: 900; cursor: pointer; font-family: inherit; }
+  #sell:disabled { filter: grayscale(0.8); opacity: 0.45; cursor: default; }
+  #shop { display: flex; flex-direction: column; gap: 5px; }
+  .gear { display: flex; justify-content: space-between; align-items: center; text-align: left;
+    background: rgba(255,255,255,0.06); color: #eaf4fb; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 9px; padding: 5px 10px; cursor: pointer; font-family: inherit; font-size: 14px; }
+  .gear small { display: block; color: #8fb4cc; font-size: 11.5px; }
+  .gear .price { color: #ffd94a; font-weight: 900; font-size: 16px; white-space: nowrap; }
+  .gear:disabled { opacity: 0.45; cursor: default; }
+  #help { margin-top: auto; font-size: 11.5px; line-height: 1.42; color: #8fb4cc; }
+  #help b { color: #cfe6f5; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="scene" width="880" height="720"></canvas>
+  <aside id="panel">
+    <h1>Moonlit Tide Fishing <span class="sub">CAST · WAIT · STRIKE · LAND IT</span></h1>
+    <div id="stats">
+      <div class="stat green"><b id="st-count">0</b><span>FISH CAUGHT</span></div>
+      <div class="stat gold"><b id="st-worth">0</b><span>DAY'S WORTH</span></div>
+      <div class="stat gold"><b id="st-coins">40</b><span>COINS</span></div>
+      <div class="stat"><b id="st-casts">14</b><span>CASTS LEFT</span></div>
+    </div>
+    <div id="where">
+      <button class="spot" data-spot="pier">Moonlit Pier<small>key 1 · Moon Koi</small></button>
+      <button class="spot" data-spot="reeds">Reed Shallows<small>key 2 · fast bites</small></button>
+      <button class="spot" data-spot="reef">Lantern Reef<small>key 3 · deep &amp; heavy</small></button>
+    </div>
+    <div id="clock"><span id="clock-label">☾ Night · Day 1</span><button id="btn-time">Advance time (T)</button></div>
+    <div id="message"><b id="msg-title">Hold SPACE or mouse to charge your cast</b><span id="msg-sub"></span></div>
+    <h2>CATCH LOG <em id="log-total"></em></h2>
+    <ul id="log"></ul>
+    <button id="sell">Sell today's catch (B)</button>
+    <h2>PIER SHOP</h2>
+    <div id="shop"></div>
+    <p id="help"><b>Hold</b> SPACE/mouse: cast · <b>Strike</b> on splash + ! ·
+      <b>Hold</b> reel, <b>release</b> on surge, <b>A/D</b> steer · <b>M</b> mute</p>
+  </aside>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
